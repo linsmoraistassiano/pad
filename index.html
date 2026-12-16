@@ -136,6 +136,7 @@ function openSettings(){
   o.innerHTML='<div class="big">Réglages</div>'+
     '<div>Adresse du script Google</div><input id="sUrl" style="font-size:20px;padding:10px;-webkit-user-select:text;user-select:text">'+
     '<div>Clé</div><input id="sKey" style="font-size:20px;padding:10px;-webkit-user-select:text;user-select:text">'+
+    '<div class="row"><div class="btn" id="sDict">TESTER LA TRANSCRIPTION</div><span id="sDictOut" class="small" style="flex:1"></span></div>'+
     '<div style="margin-top:10px">Agendas affichés (toucher pour cocher / décocher)</div><div id="sCals" style="flex:1;overflow-y:auto"></div>'+
     '<div class="row"><div class="btn" id="sOk" style="flex:1">OK</div><div class="btn" id="sNo" style="flex:1">ANNULER</div></div>';
   document.body.appendChild(o);
@@ -148,6 +149,23 @@ function openSettings(){
     for(var j=0;j<b.length;j++)b[j].addEventListener('click',function(){var n=this.getAttribute('data-n');if(off[n])delete off[n];else off[n]=true;drawCals();});};
   drawCals();
   SETOFF=off;
+  /* diagnostic : reconnaissance vocale seule, sans enregistrement audio en parallèle */
+  $('sDict').addEventListener('click',function(){
+    var out=$('sDictOut'), log=[];
+    var say=function(t){log.push(t);out.textContent=log.join(' · ');};
+    var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    say('mode '+(window.navigator.standalone?'icône':'Safari'));
+    if(!SR){say('API absente');return;}
+    say('API présente');
+    try{
+      var r=new SR();r.lang=lsGet('lang','fr-FR');r.continuous=false;r.interimResults=false;
+      r.onstart=function(){say('écoute… parlez');};
+      r.onresult=function(e){say('TEXTE : '+e.results[0][0].transcript);};
+      r.onerror=function(e){say('erreur : '+e.error);};
+      r.onend=function(){say('fin');};
+      r.start();
+    }catch(e){say('exception : '+e.message);}
+  });
   $('sNo').addEventListener('click',function(){o.parentNode.removeChild(o);});
   $('sOk').addEventListener('click',function(){if(SETOFF){CALOFF=SETOFF;lsSet('calOff',CALOFF);}CFG={url:$('sUrl').value.trim(),key:$('sKey').value.trim()};lsSet('cfg',CFG);
     o.parentNode.removeChild(o);GCAL.clear();if(current)show(current);});
